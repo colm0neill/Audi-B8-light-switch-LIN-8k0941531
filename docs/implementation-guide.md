@@ -69,7 +69,7 @@ the next frame.
 switch (d[1]) {               // knob
   case 0x01: knob = OFF;    break;
   case 0x02: knob = AUTO;   break;
-  case 0x04: knob = DRL;    break;
+  case 0x04: knob = SIDELIGHTS; break;
   case 0x08: knob = DIPPED; break;
   default:   /* between detents: keep the last position */;
 }
@@ -101,14 +101,14 @@ This copies a real B8 with the ignition on:
 | Knob | Byte 0 | Day | Night |
 |---|---|---|---|
 | OFF | `00` | Everything off | Centre symbol only |
-| AUTO | `03` (yellow + green) | AUTO yellow, DRL green | Same, plus the red backlight |
-| DRL | `02` (green) | DRL green | Same, plus the red backlight; AUTO shows red |
-| Dipped | `02` (green) | DRL green | Same, plus the red backlight; AUTO shows red |
+| AUTO | `03` (yellow + green) | AUTO yellow, sidelights green | Same, plus the red backlight |
+| Sidelights | `02` (green) | Sidelights green | Same, plus the red backlight; AUTO shows red |
+| Dipped | `02` (green) | Sidelights green | Same, plus the red backlight; AUTO shows red |
 
 Byte 1 bit 0 is the front fog lamp and bit 1 the rear: set each while that fog is on.
 
 "Night" is whatever tells you it's dark: a light sensor, the headlight state, a clock, or a switch.
-The example uses a pin or a serial command.
+The example uses a pin, a serial command, or both (whichever changed last wins).
 
 ### How bright
 
@@ -153,7 +153,7 @@ At OFF, set byte 2 to `00` so no status lamp lights.
 - **Ignition.** In the car, with the ignition off, only the centre is lit (when unlocked, at night).
   The example treats "powered" as ignition on.
 - **Timeout.** Audi switches the button lighting off 30 minutes after the ignition goes off.
-- **The actual lights.** The switch only reports; the master decides what the headlights, DRLs and
+- **The actual lights.** The switch only reports; the master decides what the headlights, sidelights and
   fogs do and switches them through relays or drivers.
 - **Bus sleep.** In the car the bus sleeps with the ignition off. On the bench the switch answered
   as soon as it was powered, and no wake-up or sleep command was needed.

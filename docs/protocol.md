@@ -1,7 +1,8 @@
 # Protocol
 
 Everything here was measured on one switch, part **8K0 941 531 AA**, with an ESP32-S3 as the LIN
-master. The same signals are in [`../audi_8k0941531.dbc`](../audi_8k0941531.dbc).
+master. The same signals are in [`../audi_8k0941531.ldf`](../audi_8k0941531.ldf) and
+[`../audi_8k0941531.dbc`](../audi_8k0941531.dbc).
 
 ## Bus
 
@@ -28,7 +29,7 @@ Example: `C7 02 FC E4 FF FF` = knob at AUTO, no button held, brightness at maxim
 | Byte | Bits | Signal | Values |
 |---|---|---|---|
 | 0 | 0–3 | Counter | Steps with each answer. The high nibble varies too; nothing depends on it |
-| 1 | 0–7 | Knob | `01` OFF, `02` AUTO, `04` DRL, `08` dipped beam. Other values (such as `00`) show up while the knob is between detents; ignore them |
+| 1 | 0–7 | Knob | `01` OFF, `02` AUTO, `04` sidelights, `08` dipped beam. Other values (such as `00`) show up while the knob is between detents; ignore them |
 | 2 | 0 | Front fog button | 1 while held |
 | 2 | 1 | Rear fog button | 1 while held |
 | 2 | 2–7 | | Read 1 (`FC` with no button held) |
@@ -40,12 +41,12 @@ and off is the master's job.
 
 ## `0x0C`: switch lamps
 
-Example: `03 00 E6 FF 00 00` = AUTO yellow and DRL green at 230, full red backlight on every symbol.
+Example: `03 00 E6 FF 00 00` = AUTO yellow and the green lights-on lamp at 230, full red backlight on every symbol.
 
 | Byte | Bits | Signal | Values |
 |---|---|---|---|
 | 0 | 0 | AUTO lamp | Yellow light in the AUTO symbol |
-| 0 | 1 | DRL lamp | Green light in the DRL symbol |
+| 0 | 1 | Lights-on lamp | Green light in the sidelight symbol, lit when the lights are on |
 | 0 | 2–7 | | No effect |
 | 1 | 0 | Front fog lamp | Light beside the front fog button |
 | 1 | 1 | Rear fog lamp | Light beside the rear fog button (orange) |
@@ -58,7 +59,7 @@ Example: `03 00 E6 FF 00 00` = AUTO yellow and DRL green at 230, full red backli
 ### The red backlight (byte 3)
 
 The backlight sits behind the symbols: OFF, AUTO, dipped beam, both fog icons, the centre of the
-knob and the brightness wheel. The DRL symbol has no red LED; it only has the green lamp.
+knob and the brightness wheel. The sidelight symbol has no red LED; it only has the green lamp.
 
 Bit 7 chooses which symbols light, and bits 0–6 set how bright they are:
 
@@ -77,7 +78,7 @@ set it shows yellow.
 
 - **It holds its lamps.** The switch keeps showing the last `0x0C` it received.
 - **It has a fault fallback.** A few seconds after `0x0C` stops arriving, the switch lights every
-  symbol by itself, at the level of its own brightness wheel. DRL green also comes on unless the
+  symbol by itself, at the level of its own brightness wheel. The green lights-on lamp also comes on unless the
   knob is at OFF. With the wheel at minimum only the centre is visible, which is easy to mistake for
   a separate centre lamp. To keep control of the lamps, send `0x0C` continuously (every 100 ms
   works).

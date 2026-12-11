@@ -24,7 +24,7 @@ BO_ 11 SwitchStatus: 6 LightSwitch
 
 BO_ 12 SwitchLamps: 6 Master
  SG_ LS_AutoLamp : 0|1@1+ (1,0) [0|1] "" LightSwitch
- SG_ LS_DrlLamp : 1|1@1+ (1,0) [0|1] "" LightSwitch
+ SG_ LS_LightsOnLamp : 1|1@1+ (1,0) [0|1] "" LightSwitch
  SG_ LS_FogFrontLamp : 8|1@1+ (1,0) [0|1] "" LightSwitch
  SG_ LS_FogRearLamp : 9|1@1+ (1,0) [0|1] "" LightSwitch
  SG_ LS_StatusBrightness : 16|8@1+ (1,0) [0|255] "" LightSwitch
@@ -43,12 +43,12 @@ CM_ SG_ 11 SW_FogFrontPressed "1 only while the front fog button is held. Toggle
 CM_ SG_ 11 SW_FogRearPressed "1 only while the rear fog button is held. Bits 2-7 of byte 2 read 1 (FC with no button held).";
 CM_ SG_ 11 SW_Dimmer "Dash brightness thumbwheel: raw 0x80 (min) to 0xE4 (max).";
 CM_ SG_ 12 LS_AutoLamp "Yellow AUTO lamp. When it's off and the backlight is on, AUTO shows red instead.";
-CM_ SG_ 12 LS_DrlLamp "Green DRL lamp. The DRL symbol has no red backlight.";
+CM_ SG_ 12 LS_LightsOnLamp "Green lamp in the sidelight symbol: lights on (any position but OFF). The sidelight symbol has no red backlight.";
 CM_ SG_ 12 LS_FogFrontLamp "Lamp beside the front fog button.";
 CM_ SG_ 12 LS_FogRearLamp "Lamp beside the rear fog button (orange).";
-CM_ SG_ 12 LS_StatusBrightness "Brightness of the AUTO, DRL and fog lamps. 0 hides them even when their bits are set.";
+CM_ SG_ 12 LS_StatusBrightness "Brightness of the AUTO, lights-on and fog lamps. 0 hides them even when their bits are set.";
 CM_ SG_ 12 LS_BacklightLevel "Brightness of the red symbol backlight. With LS_BacklightAll=1: 0x01 invisible, 0x10 dim, 0x7F full. With LS_BacklightAll=0 (centre only): visible from about 0x30.";
 CM_ SG_ 12 LS_BacklightAll "1 = backlight every symbol (OFF, AUTO, dipped, fog icons, centre, dimmer). 0 = the centre symbol only, as the car shows at night with the knob at OFF.";
 
-VAL_ 11 SW_Knob 1 "Off" 2 "Auto" 4 "DRL" 8 "Dipped";
+VAL_ 11 SW_Knob 1 "Off" 2 "Auto" 4 "Sidelights" 8 "Dipped";
 VAL_ 12 LS_BacklightAll 0 "CentreOnly" 1 "AllSymbols";

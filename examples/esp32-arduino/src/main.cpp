@@ -1,8 +1,8 @@
 // Audi 8K0 941 531 light switch, driven from an ESP32 as LIN master.
 //
 // Reads the knob, fog buttons and brightness wheel (frame 0x0B) and lights the switch's own lamps
-// (frame 0x0C) the way a B8 does. Day or night comes from NIGHT_PIN (pulled to ground = night) or
-// from typing "day" / "night" on the serial monitor. See docs/implementation-guide.md.
+// (frame 0x0C) the way a B8 does. Day or night comes from NIGHT_PIN (pulled to ground = night)
+// and/or from typing "day" / "night" on the serial monitor: whichever changed last wins. See docs/implementation-guide.md.
 
 #include <Arduino.h>
 #include "Lin.h"
@@ -19,7 +19,7 @@ constexpr uint32_t POLL_MS = 100;
 
 LinMaster lin(Serial1, LIN_RX_PIN, LIN_TX_PIN, LIN_EN_PIN);
 
-enum Knob : uint8_t { KNOB_OFF = 0x01, KNOB_AUTO = 0x02, KNOB_DRL = 0x04, KNOB_DIPPED = 0x08 };
+enum Knob : uint8_t { KNOB_OFF = 0x01, KNOB_AUTO = 0x02, KNOB_SIDELIGHTS = 0x04, KNOB_DIPPED = 0x08 };
 
 struct State {
   Knob knob = KNOB_OFF;
@@ -33,8 +33,8 @@ struct State {
 
 void readSwitch(const uint8_t *d) {
   // Byte 1: the knob. Ignore anything that isn't a single detent (it's between positions).
-  if (d[1] == KNOB_OFF || d[1] == KNOB_AUTO || d[1] == KNOB_DRL || d[1] == KNOB_DIPPED) {
-    if (d[1] != st.knob) Serial.printf("knob %s\n", d[1] == KNOB_OFF ? "OFF" : d[1] == KNOB_AUTO ? "AUTO" : d[1] == KNOB_DRL ? "DRL" : "DIPPED");
+  if (d[1] == KNOB_OFF || d[1] == KNOB_AUTO || d[1] == KNOB_SIDELIGHTS || d[1] == KNOB_DIPPED) {
+    if (d[1] != st.knob) Serial.printf("knob %s\n", d[1] == KNOB_OFF ? "OFF" : d[1] == KNOB_AUTO ? "AUTO" : d[1] == KNOB_SIDELIGHTS ? "SIDELIGHTS" : "DIPPED");
     st.knob = (Knob)d[1];
   }
 
@@ -56,9 +56,10 @@ void readSwitch(const uint8_t *d) {
 //
 //   Knob     Day                      Night
 //   OFF      dark                     centre symbol only
-//   AUTO     AUTO yellow, DRL green   red backlight, AUTO yellow, DRL green
-//   DRL      DRL green                red backlight (AUTO red), DRL green
-//   DIPPED   DRL green                red backlight (AUTO red), DRL green
+//   AUTO     AUTO yellow, green       red backlight, AUTO yellow, green
+//   SIDE     green                    red backlight (AUTO red), green
+//   DIPPED   green                    red backlight (AUTO red), green
+//   "Green" is the lamp in the sidelight symbol: the lights are on.
 //   Each fog lamp shows while that fog is on.
 
 void buildLamps(uint8_t *d) {
@@ -79,7 +80,7 @@ void buildLamps(uint8_t *d) {
   uint8_t nightStatus = (uint8_t)(230 * powf(share, 0.6f));
 
   if (st.knob == KNOB_AUTO) d[0] |= 0x01;  // AUTO yellow
-  if (st.knob != KNOB_OFF) d[0] |= 0x02;   // DRL green
+  if (st.knob != KNOB_OFF) d[0] |= 0x02;   // green lights-on lamp
   if (st.fogFront) d[1] |= 0x01;
   if (st.fogRear) d[1] |= 0x02;
   d[2] = st.knob == KNOB_OFF ? 0 : st.night ? nightStatus : 0xFF;
@@ -88,14 +89,33 @@ void buildLamps(uint8_t *d) {
 
 // ---- Day / night -----------------------------------------------------------------------------
 
+// The pin only counts when it changes, so a typed "day" / "night" holds until the pin next flips
+// (if you use both). Serial is read a character at a time, so a line without a newline can't stall
+// the LIN schedule.
 void readNight() {
-  if (NIGHT_PIN >= 0) st.night = digitalRead(NIGHT_PIN) == LOW;
-  if (Serial.available()) {
-    String cmd = Serial.readStringUntil('\n');
-    cmd.trim();
-    if (cmd == "day") st.night = false;
-    if (cmd == "night") st.night = true;
-    Serial.printf("%s\n", st.night ? "night" : "day");
+  static int lastPin = -1;
+  if (NIGHT_PIN >= 0) {
+    int pin = digitalRead(NIGHT_PIN);
+    if (pin != lastPin) {
+      st.night = pin == LOW;
+      lastPin = pin;
+      Serial.printf("pin: %s\n", st.night ? "night" : "day");
+    }
+  }
+
+  static char line[16];
+  static uint8_t len = 0;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c != '\n' && c != '\r') {
+      if (len < sizeof line - 1) line[len++] = c;
+      continue;
+    }
+    line[len] = 0;
+    if (!strcmp(line, "day")) st.night = false;
+    if (!strcmp(line, "night")) st.night = true;
+    if (len) Serial.printf("%s\n", st.night ? "night" : "day");
+    len = 0;
   }
 }
 

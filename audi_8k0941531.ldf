@@ -1,0 +1,121 @@
+/*
+ * Audi 8K0 941 531 (A4/A5/Q5 B8) rotary light switch.
+ * Decoded on the bench with part 8K0 941 531 AA; see docs/protocol.md.
+ * The master stands in for the car's body computer (J519).
+ * Node_attributes are PLACEHOLDERS: the switch's NAD, product ID and configuration services were
+ * not explored (0x7FFF is the LIN wildcard supplier ID). Normal frames 0x0B/0x0C don't use them.
+ */
+
+LIN_description_file;
+LIN_protocol_version = "2.1";
+LIN_language_version = "2.1";
+LIN_speed = 19.2 kbps;
+
+Nodes {
+  Master: BCM, 10 ms, 0.1 ms;
+  Slaves: LightSwitch;
+}
+
+Signals {
+  /* 0x0B, switch -> master */
+  SW_Counter: 4, 0, LightSwitch, BCM;
+  SW_Knob: 8, 1, LightSwitch, BCM;
+  SW_FogFrontPressed: 1, 0, LightSwitch, BCM;
+  SW_FogRearPressed: 1, 0, LightSwitch, BCM;
+  SW_Dimmer: 8, 128, LightSwitch, BCM;
+
+  /* 0x0C, master -> switch */
+  LS_AutoLamp: 1, 0, BCM, LightSwitch;
+  LS_LightsOnLamp: 1, 0, BCM, LightSwitch;
+  LS_FogFrontLamp: 1, 0, BCM, LightSwitch;
+  LS_FogRearLamp: 1, 0, BCM, LightSwitch;
+  LS_StatusBrightness: 8, 0, BCM, LightSwitch;
+  LS_BacklightLevel: 7, 0, BCM, LightSwitch;
+  LS_BacklightAll: 1, 0, BCM, LightSwitch;
+}
+
+Frames {
+  SwitchStatus: 0x0B, LightSwitch, 6 {
+    SW_Counter, 0;
+    SW_Knob, 8;
+    SW_FogFrontPressed, 16;
+    SW_FogRearPressed, 17;
+    SW_Dimmer, 24;
+  }
+  SwitchLamps: 0x0C, BCM, 6 {
+    LS_AutoLamp, 0;
+    LS_LightsOnLamp, 1;
+    LS_FogFrontLamp, 8;
+    LS_FogRearLamp, 9;
+    LS_StatusBrightness, 16;
+    LS_BacklightLevel, 24;
+    LS_BacklightAll, 31;
+  }
+}
+
+Node_attributes {
+  LightSwitch {
+    LIN_protocol = "2.1";
+    configured_NAD = 0x01;
+    product_id = 0x7FFF, 0xFFFF, 0;
+    P2_min = 50 ms;
+    ST_min = 0 ms;
+    configurable_frames {
+      SwitchStatus;
+      SwitchLamps;
+    }
+  }
+}
+
+/* 100 ms cycle. Keep SwitchLamps running: if it stops for a few seconds the switch lights every
+   symbol by itself at its own dimmer level. */
+Schedule_tables {
+  Normal {
+    SwitchStatus delay 50 ms;
+    SwitchLamps delay 50 ms;
+  }
+}
+
+Signal_encoding_types {
+  Enc_Counter {
+    physical_value, 0, 15, 1, 0, "count";
+  }
+  Enc_Knob {
+    logical_value, 1, "Off";
+    logical_value, 2, "Auto";
+    logical_value, 4, "Sidelights";
+    logical_value, 8, "Dipped";
+  }
+  Enc_Pressed {
+    logical_value, 0, "Released";
+    logical_value, 1, "Pressed";
+  }
+  Enc_Dimmer {
+    physical_value, 128, 228, 1, -128, "%";
+  }
+  Enc_OnOff {
+    logical_value, 0, "Off";
+    logical_value, 1, "On";
+  }
+  Enc_Brightness {
+    physical_value, 0, 255, 1, 0, "raw";
+  }
+  Enc_BacklightLevel {
+    physical_value, 0, 127, 1, 0, "raw";
+  }
+  Enc_BacklightScope {
+    logical_value, 0, "CentreOnly";
+    logical_value, 1, "AllSymbols";
+  }
+}
+
+Signal_representation {
+  Enc_Counter: SW_Counter;
+  Enc_Knob: SW_Knob;
+  Enc_Pressed: SW_FogFrontPressed, SW_FogRearPressed;
+  Enc_Dimmer: SW_Dimmer;
+  Enc_OnOff: LS_AutoLamp, LS_LightsOnLamp, LS_FogFrontLamp, LS_FogRearLamp;
+  Enc_Brightness: LS_StatusBrightness;
+  Enc_BacklightLevel: LS_BacklightLevel;
+  Enc_BacklightScope: LS_BacklightAll;
+}
