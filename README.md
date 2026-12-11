@@ -1,5 +1,7 @@
 # Audi 8K0 941 531 light switch on LIN
 
+To preface before you think im great this was all decoded with Claude (AI) I just wired the test set up. This is going into a project vehicle and will be controlled by an ESP-32 connected to the relays. If you find it useful dm me or something let me know how you used it or if you found it too vague to follow. 
+
 Decoded LIN messages for the Audi A4/A5/Q5 (B8, "8K") rotary light switch, so you can use it
 outside the car with your own microcontroller as the LIN master.
 
