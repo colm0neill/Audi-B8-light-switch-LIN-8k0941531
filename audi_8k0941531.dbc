@@ -1,0 +1,54 @@
+VERSION "1.0"
+
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	BA_DEF_DEF_
+	VAL_TABLE_
+
+BS_:
+
+BU_: Master LightSwitch
+
+
+BO_ 11 SwitchStatus: 6 LightSwitch
+ SG_ SW_Counter : 0|4@1+ (1,0) [0|15] "" Master
+ SG_ SW_Knob : 8|8@1+ (1,0) [0|255] "" Master
+ SG_ SW_FogFrontPressed : 16|1@1+ (1,0) [0|1] "" Master
+ SG_ SW_FogRearPressed : 17|1@1+ (1,0) [0|1] "" Master
+ SG_ SW_Dimmer : 24|8@1+ (1,-128) [0|100] "%" Master
+
+BO_ 12 SwitchLamps: 6 Master
+ SG_ LS_AutoLamp : 0|1@1+ (1,0) [0|1] "" LightSwitch
+ SG_ LS_DrlLamp : 1|1@1+ (1,0) [0|1] "" LightSwitch
+ SG_ LS_FogFrontLamp : 8|1@1+ (1,0) [0|1] "" LightSwitch
+ SG_ LS_FogRearLamp : 9|1@1+ (1,0) [0|1] "" LightSwitch
+ SG_ LS_StatusBrightness : 16|8@1+ (1,0) [0|255] "" LightSwitch
+ SG_ LS_BacklightLevel : 24|7@1+ (1,0) [0|127] "" LightSwitch
+ SG_ LS_BacklightAll : 31|1@1+ (1,0) [0|1] "" LightSwitch
+
+
+CM_ "Audi 8K0 941 531 (A4/A5/Q5 B8) rotary light switch on LIN 2.x, 19200 baud, enhanced checksum. Decoded on the bench with part 8K0 941 531 AA. Frame IDs are the 6-bit LIN IDs (protected IDs 0x0B -> 0x8B, 0x0C -> 0x4C).";
+CM_ BU_ Master "Your LIN master, standing in for the car's body computer (J519).";
+CM_ BU_ LightSwitch "Audi 8K0 941 531 light switch.";
+CM_ BO_ 11 "Switch -> master. Poll every 100 ms. Bytes 4-5 always FF FF.";
+CM_ BO_ 12 "Master -> switch. Send every 100 ms. The switch keeps the last values it received; if the frame stops for a few seconds it lights every symbol by itself at its own dimmer level (fault fallback). Bytes 4-5 have no visible effect: send 00.";
+CM_ SG_ 11 SW_Counter "Increments with each answer (low nibble of byte 0; the high nibble varies).";
+CM_ SG_ 11 SW_Knob "Main knob, one bit per detent. Other values (e.g. 00) appear between detents: ignore them.";
+CM_ SG_ 11 SW_FogFrontPressed "1 only while the front fog button is held. Toggle the fog on each press yourself.";
+CM_ SG_ 11 SW_FogRearPressed "1 only while the rear fog button is held. Bits 2-7 of byte 2 read 1 (FC with no button held).";
+CM_ SG_ 11 SW_Dimmer "Dash brightness thumbwheel: raw 0x80 (min) to 0xE4 (max).";
+CM_ SG_ 12 LS_AutoLamp "Yellow AUTO lamp. When it's off and the backlight is on, AUTO shows red instead.";
+CM_ SG_ 12 LS_DrlLamp "Green DRL lamp. The DRL symbol has no red backlight.";
+CM_ SG_ 12 LS_FogFrontLamp "Lamp beside the front fog button.";
+CM_ SG_ 12 LS_FogRearLamp "Lamp beside the rear fog button (orange).";
+CM_ SG_ 12 LS_StatusBrightness "Brightness of the AUTO, DRL and fog lamps. 0 hides them even when their bits are set.";
+CM_ SG_ 12 LS_BacklightLevel "Brightness of the red symbol backlight. With LS_BacklightAll=1: 0x01 invisible, 0x10 dim, 0x7F full. With LS_BacklightAll=0 (centre only): visible from about 0x30.";
+CM_ SG_ 12 LS_BacklightAll "1 = backlight every symbol (OFF, AUTO, dipped, fog icons, centre, dimmer). 0 = the centre symbol only, as the car shows at night with the knob at OFF.";
+
+VAL_ 11 SW_Knob 1 "Off" 2 "Auto" 4 "DRL" 8 "Dipped";
+VAL_ 12 LS_BacklightAll 0 "CentreOnly" 1 "AllSymbols";
