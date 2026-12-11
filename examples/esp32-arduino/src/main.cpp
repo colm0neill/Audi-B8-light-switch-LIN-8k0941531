@@ -13,6 +13,10 @@ constexpr int LIN_TX_PIN = 15;  // ESP transmits -> transceiver TxD (LIN Click "
 constexpr int LIN_EN_PIN = 16;  // transceiver enable; -1 if tied high
 constexpr int NIGHT_PIN = -1;   // optional: a switch or light sensor output, LOW = night
 
+// true: the fogs only work with the lights on, and OFF cancels them (like a B8).
+// false: the fogs work in every knob position, OFF included.
+constexpr bool FOGS_NEED_LIGHTS = true;
+
 constexpr uint8_t ID_STATUS = 0x0B;  // switch -> master
 constexpr uint8_t ID_LAMPS = 0x0C;   // master -> switch
 constexpr uint32_t POLL_MS = 100;
@@ -42,10 +46,10 @@ void readSwitch(const uint8_t *d) {
   static uint8_t lastButtons = 0;
   uint8_t buttons = d[2] & 0x03, pressed = buttons & ~lastButtons;
   lastButtons = buttons;
-  bool lightsOn = st.knob != KNOB_OFF;  // fogs need the lights on, like the car
-  if (pressed & 0x01) st.fogFront = !st.fogFront && lightsOn;
-  if (pressed & 0x02) st.fogRear = !st.fogRear && lightsOn;
-  if (!lightsOn) st.fogFront = st.fogRear = false;  // OFF cancels both
+  bool fogAllowed = !FOGS_NEED_LIGHTS || st.knob != KNOB_OFF;
+  if (pressed & 0x01) st.fogFront = !st.fogFront && fogAllowed;
+  if (pressed & 0x02) st.fogRear = !st.fogRear && fogAllowed;
+  if (!fogAllowed) st.fogFront = st.fogRear = false;  // OFF cancels both
   if (pressed) Serial.printf("fog front %d rear %d\n", st.fogFront, st.fogRear);
 
   // Byte 3: the brightness wheel.
@@ -83,7 +87,9 @@ void buildLamps(uint8_t *d) {
   if (st.knob != KNOB_OFF) d[0] |= 0x02;   // green lights-on lamp
   if (st.fogFront) d[1] |= 0x01;
   if (st.fogRear) d[1] |= 0x02;
-  d[2] = st.knob == KNOB_OFF ? 0 : st.night ? nightStatus : 0xFF;
+  // Byte 2 also sets the fog lamps' brightness, so it isn't zeroed at OFF: the AUTO and green bits
+  // are already clear there, so only a fog lamp that's on can light.
+  d[2] = st.night ? nightStatus : 0xFF;
   d[3] = !st.night ? 0 : st.knob == KNOB_OFF ? centreLevel : allLevel;
 }
 

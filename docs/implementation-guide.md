@@ -82,13 +82,15 @@ like the car, toggle on the rising edge:
 uint8_t buttons = d[2] & 0x03;
 uint8_t pressed = buttons & ~lastButtons;
 lastButtons = buttons;
-if (pressed & 0x01) fogFront = !fogFront && knob != OFF;
-if (pressed & 0x02) fogRear  = !fogRear  && knob != OFF;
-if (knob == OFF) fogFront = fogRear = false;
+bool fogAllowed = knob != OFF;  // like a B8; use `true` to allow fogs at OFF
+if (pressed & 0x01) fogFront = !fogFront && fogAllowed;
+if (pressed & 0x02) fogRear  = !fogRear  && fogAllowed;
+if (!fogAllowed) fogFront = fogRear = false;
 ```
 
-The example lets each fog work on its own as long as the lights are on. Some markets only allow
-rear fog with the front fogs or dipped beam on; add that rule if you need it.
+By default the example lets each fog work on its own as long as the lights are on, like the car.
+Set `FOGS_NEED_LIGHTS` to `false` to let them work at OFF too. Some markets only allow rear fog with
+the front fogs or dipped beam on; add that rule if you need it.
 
 The brightness wheel is byte 3: `0x80` to `0xE4`, so `d[3] - 0x80` gives 0–100.
 
@@ -146,7 +148,8 @@ byte2 = (uint8_t)(230 * powf(share, 0.6f));
 
 These are taste: change the 230 and the 0.6 to suit your eyes and your switch.
 
-At OFF, set byte 2 to `00` so no status lamp lights.
+Don't zero byte 2 at OFF to hide the AUTO and green lamps: byte 2 is the fog lamps' brightness
+too, so a fog that's on would go dark. Clearing their bits in byte 0 is enough.
 
 ## 6. Things to add for a car
 
